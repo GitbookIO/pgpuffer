@@ -1,0 +1,37 @@
+# Development stack. The database and HTTP ports are loopback-only.
+services:
+  db:
+    image: pgvector/pgvector:pg17
+    environment:
+      POSTGRES_DB: pgpuffer
+      POSTGRES_PASSWORD: local-admin
+    ports:
+      - "127.0.0.1:${PGPUFFER_DB_PORT:-5433}:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./docker/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "postgres", "-d", "pgpuffer"]
+      interval: 2s
+      timeout: 3s
+      retries: 20
+  migrate:
+    build: .
+    command: ["migrate"]
+    environment:
+      DATABASE_URL: postgres://pgpuffer:pgpuffer@db:5432/pgpuffer
+    depends_on:
+      db:
+        condition: service_healthy
+  pgpuffer:
+    build: .
+    environment:
+      DATABASE_URL: postgres://pgpuffer:pgpuffer@db:5432/pgpuffer
+      PGPUFFER_API_KEY: ${PGPUFFER_API_KEY:-local-test-key}
+    ports:
+      - "127.0.0.1:${PGPUFFER_PORT:-8080}:8080"
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+volumes:
+  pgdata:

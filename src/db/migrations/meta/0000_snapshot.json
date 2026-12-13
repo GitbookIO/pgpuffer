@@ -1,0 +1,281 @@
+{
+  "id": "d336e1ac-ec9f-4b7d-b40a-8e87f4e86c7f",
+  "prevId": "00000000-0000-0000-0000-000000000000",
+  "version": "7",
+  "dialect": "postgresql",
+  "tables": {
+    "pgpuffer.documents": {
+      "name": "documents",
+      "schema": "pgpuffer",
+      "columns": {
+        "bucket": {
+          "name": "bucket",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "id": {
+          "name": "id",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true,
+          "generated": {
+            "as": "data->'id'",
+            "type": "stored"
+          }
+        },
+        "data": {
+          "name": "data",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {
+        "documents_bucket_id_pk": {
+          "name": "documents_bucket_id_pk",
+          "columns": [
+            "bucket",
+            "id"
+          ]
+        }
+      },
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "pgpuffer.namespaces": {
+      "name": "namespaces",
+      "schema": "pgpuffer",
+      "columns": {
+        "name": {
+          "name": "name",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "family": {
+          "name": "family",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "schema": {
+          "name": "schema",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "read_only": {
+          "name": "read_only",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "clock_timestamp()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "clock_timestamp()"
+        },
+        "last_write_at": {
+          "name": "last_write_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "clock_timestamp()"
+        },
+        "row_count": {
+          "name": "row_count",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 0
+        },
+        "logical_bytes": {
+          "name": "logical_bytes",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 0
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "namespaces_row_count_check": {
+          "name": "namespaces_row_count_check",
+          "value": "\"pgpuffer\".\"namespaces\".\"row_count\" >= 0"
+        },
+        "namespaces_logical_bytes_check": {
+          "name": "namespaces_logical_bytes_check",
+          "value": "\"pgpuffer\".\"namespaces\".\"logical_bytes\" >= 0"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "pgpuffer.slots": {
+      "name": "slots",
+      "schema": "pgpuffer",
+      "columns": {
+        "namespace": {
+          "name": "namespace",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "slot": {
+          "name": "slot",
+          "type": "smallint",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "bucket": {
+          "name": "bucket",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        }
+      },
+      "indexes": {
+        "slots_bucket": {
+          "name": "slots_bucket",
+          "columns": [
+            {
+              "expression": "bucket",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "slots_namespace_namespaces_name_fk": {
+          "name": "slots_namespace_namespaces_name_fk",
+          "tableFrom": "slots",
+          "tableTo": "namespaces",
+          "schemaTo": "pgpuffer",
+          "columnsFrom": [
+            "namespace"
+          ],
+          "columnsTo": [
+            "name"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "slots_namespace_slot_pk": {
+          "name": "slots_namespace_slot_pk",
+          "columns": [
+            "namespace",
+            "slot"
+          ]
+        }
+      },
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "pgpuffer.vectors": {
+      "name": "vectors",
+      "schema": "pgpuffer",
+      "columns": {
+        "bucket": {
+          "name": "bucket",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "id": {
+          "name": "id",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "attribute": {
+          "name": "attribute",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "embedding": {
+          "name": "embedding",
+          "type": "vector",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "vectors_bucket_id_documents_bucket_id_fk": {
+          "name": "vectors_bucket_id_documents_bucket_id_fk",
+          "tableFrom": "vectors",
+          "tableTo": "documents",
+          "schemaTo": "pgpuffer",
+          "columnsFrom": [
+            "bucket",
+            "id"
+          ],
+          "columnsTo": [
+            "bucket",
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "vectors_bucket_id_attribute_pk": {
+          "name": "vectors_bucket_id_attribute_pk",
+          "columns": [
+            "bucket",
+            "id",
+            "attribute"
+          ]
+        }
+      },
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    }
+  },
+  "enums": {},
+  "schemas": {
+    "pgpuffer": "pgpuffer"
+  },
+  "sequences": {},
+  "roles": {},
+  "policies": {},
+  "views": {},
+  "_meta": {
+    "columns": {},
+    "schemas": {},
+    "tables": {}
+  }
+}

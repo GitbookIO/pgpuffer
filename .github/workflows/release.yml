@@ -1,0 +1,60 @@
+name: Release
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: read
+
+concurrency: release-${{ github.event.release.tag_name }}
+
+jobs:
+  verify:
+    uses: ./.github/workflows/ci.yml
+
+  metadata:
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.package.outputs.version }}
+      channel: ${{ steps.package.outputs.channel }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Check the release tag against package.json
+        id: package
+        env:
+          TAG: ${{ github.event.release.tag_name }}
+          PRERELEASE: ${{ github.event.release.prerelease }}
+        run: |
+          version=$(node -p 'require("./package.json").version')
+          if [[ "$TAG" != "v$version" ]]; then
+            echo "::error::The release tag must match v$version"
+            exit 1
+          fi
+          channel=latest
+          if [[ "$PRERELEASE" == true || "$version" == *-* ]]; then
+            channel=next
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "channel=$channel" >> "$GITHUB_OUTPUT"
+
+  npm:
+    needs: [verify, metadata]
+    uses: ./.github/workflows/publish-npm.yml
+    permissions:
+      contents: read
+      id-token: write
+    with:
+      channel: ${{ needs.metadata.outputs.channel }}
+    secrets:
+      NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
+
+  docker:
+    needs: [verify, metadata]
+    uses: ./.github/workflows/publish-docker.yml
+    with:
+      version: ${{ needs.metadata.outputs.version }}
+      channel: ${{ needs.metadata.outputs.channel }}
+    secrets:
+      DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
