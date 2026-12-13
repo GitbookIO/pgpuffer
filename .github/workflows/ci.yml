@@ -1,6 +1,9 @@
 name: CI
 on:
   push:
+    # The release workflow runs this suite for pushes to main.
+    branches-ignore: [main]
+    tags: ["**"]
   pull_request:
   workflow_call:
 

@@ -1,47 +1,70 @@
 name: Release
 on:
+  push:
+    branches: [main]
   release:
     types: [published]
 
 permissions:
   contents: read
 
-concurrency: release-${{ github.event.release.tag_name }}
+# Keep only the newest pending push and let an active publish finish.
+concurrency: release-${{ github.ref }}
 
 jobs:
   verify:
+    if: github.event_name == 'release' || !github.event.deleted
     uses: ./.github/workflows/ci.yml
 
-  metadata:
+  npm:
+    needs: verify
     runs-on: ubuntu-latest
-    outputs:
-      channel: ${{ steps.package.outputs.channel }}
+    permissions:
+      contents: read
+      id-token: write
     steps:
       - uses: actions/checkout@v6
         with:
           persist-credentials: false
-      - name: Check the release tag against package.json
-        id: package
+      - uses: actions/setup-node@v6
+        with:
+          node-version: "24"
+          registry-url: https://registry.npmjs.org
+          package-manager-cache: false
+      - name: Check whether main advanced during CI
+        if: github.event_name == 'push'
+        id: main
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          head=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)
+          echo "sha=$head" >> "$GITHUB_OUTPUT"
+      - name: Publish with npm trusted publishing
+        if: github.event_name == 'release' || steps.main.outputs.sha == github.sha
         env:
           TAG: ${{ github.event.release.tag_name }}
           PRERELEASE: ${{ github.event.release.prerelease }}
         run: |
           version=$(node -p 'require("./package.json").version')
-          if [[ "$TAG" != "v$version" ]]; then
-            echo "::error::The release tag must match v$version"
-            exit 1
+          if [[ "$GITHUB_EVENT_NAME" == push ]]; then
+            channel=main
+            version="${version%%+*}-$GITHUB_SHA"
+            # A rerun of an already published commit is a no-op.
+            status=$(curl -sS -o /dev/null -w '%{http_code}' "https://registry.npmjs.org/pgpuffer/$version")
+            case "$status" in
+              200) echo "pgpuffer@$version already published"; exit 0 ;;
+              404) npm pkg set "version=$version" ;;
+              *) echo "::error::npm version lookup returned HTTP $status"; exit 1 ;;
+            esac
+          else
+            if [[ "$TAG" != "v$version" ]]; then
+              echo "::error::The release tag must match v$version"
+              exit 1
+            fi
+            channel=latest
+            if [[ "$PRERELEASE" == true || "$version" == *-* ]]; then
+              channel=next
+            fi
           fi
-          channel=latest
-          if [[ "$PRERELEASE" == true || "$version" == *-* ]]; then
-            channel=next
-          fi
-          echo "channel=$channel" >> "$GITHUB_OUTPUT"
-
-  npm:
-    needs: [verify, metadata]
-    uses: ./.github/workflows/publish-npm.yml
-    permissions:
-      contents: read
-      id-token: write
-    with:
-      channel: ${{ needs.metadata.outputs.channel }}
+          npm pkg set repository.type=git "repository.url=git+https://github.com/${GITHUB_REPOSITORY}.git"
+          npm publish --ignore-scripts --access public --tag "$channel"

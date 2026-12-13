@@ -54,14 +54,26 @@ The generation script runs `drizzle-kit generate`. Commit the SQL in `src/db/mig
 
 ## Publishing a release
 
-The [release workflow](.github/workflows/release.yml) starts when a maintainer publishes a GitHub Release. It runs CI against the tagged commit and checks that the tag matches `v` plus the version in `package.json`, such as `v0.1.0`. After both checks pass, it publishes the package to npm. Stable releases use `latest` and prereleases use `next`. Ordinary pushes and pull requests only run CI.
+The [release workflow](.github/workflows/release.yml) runs CI on the tip of each push to `main` and on published GitHub Releases. Pull requests and pushes to other branches only run CI.
+
+| Trigger                                                           | npm version                                                  | npm tag  |
+| ----------------------------------------------------------------- | ------------------------------------------------------------ | -------- |
+| Push to `main`                                                    | Package version plus the full commit SHA, e.g. `0.1.0-<sha>` | `main`   |
+| Published GitHub Release                                          | Version in `package.json`                                    | `latest` |
+| Published GitHub prerelease or a version with a prerelease suffix | Version in `package.json`                                    | `next`   |
+
+Use `bun add pgpuffer@main` to try the latest build from `main`. To reproduce a particular build, install its exact version with `bun add pgpuffer@0.1.0-<sha>`, replacing `<sha>` with the full commit hash.
+
+A push with multiple commits produces one prerelease for its tip. If `main` advances during CI, the older run skips publishing. Reruns skip versions already on npm. The workflow changes the version only in its publishing checkout and creates no Git tag or GitHub Release for these builds.
+
+For a GitHub Release, the tag must match `v` plus the version in `package.json`, such as `v0.1.0`. The workflow keeps the original package version.
 
 Only the npm publishing job has `id-token: write`. It authenticates through GitHub Actions OIDC without a stored npm token.
 
 ### Configure npm trusted publishing
 
 1. For a new package name, publish the first version interactively with npm and 2FA before enabling automated releases for subsequent versions. If the first version is already [staged](https://docs.npmjs.com/staged-publishing/), verify its contents and approve it on npm. A pending stage reserves that version. **Rejecting the only staged version can remove the package placeholder and [block publication for 24 hours](https://docs.npmjs.com/policies/unpublish/).** Use a new version for the next automated release.
-2. In the npm package settings, add [GitHub Actions as a trusted publisher](https://docs.npmjs.com/trusted-publishers/). Enter the owner and repository, use `release.yml` as the workflow filename and leave the environment blank. Allow `npm publish`. npm checks the calling [release workflow](.github/workflows/release.yml), even though the publish step lives in [publish-npm.yml](.github/workflows/publish-npm.yml).
+2. In the npm package settings, add [GitHub Actions as a trusted publisher](https://docs.npmjs.com/trusted-publishers/). Enter the owner and repository, use `release.yml` as the workflow filename and leave the environment blank. Allow `npm publish`.
 3. Complete the first successful OIDC publish within 48 hours of creating the trust configuration. If it expires, recreate it. The workflow sets the package repository URL from the GitHub repository for provenance.
 
 ## Where to start
