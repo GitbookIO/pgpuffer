@@ -60,7 +60,7 @@ Only the npm publishing job has `id-token: write`. It authenticates through GitH
 
 ### Configure npm trusted publishing
 
-1. The `pgpuffer` package must exist before you can configure a trusted publisher. For a new name, a maintainer can [stage the package](https://docs.npmjs.com/staged-publishing/) once from a signed-in local npm CLI (11.15.0 or later) with `npm stage publish --access public`. **This creates a public `0.0.0-stage` placeholder.** Reject the staged submission so the release workflow can publish `0.1.0`.
+1. For a new package name, publish the first version interactively with npm and 2FA before enabling automated releases for subsequent versions. If the first version is already [staged](https://docs.npmjs.com/staged-publishing/), verify its contents and approve it on npm. A pending stage reserves that version. **Rejecting the only staged version can remove the package placeholder and [block publication for 24 hours](https://docs.npmjs.com/policies/unpublish/).** Use a new version for the next automated release.
 2. In the npm package settings, add [GitHub Actions as a trusted publisher](https://docs.npmjs.com/trusted-publishers/). Enter the owner and repository, use `release.yml` as the workflow filename and leave the environment blank. Allow `npm publish`. npm checks the calling [release workflow](.github/workflows/release.yml), even though the publish step lives in [publish-npm.yml](.github/workflows/publish-npm.yml).
 3. Complete the first successful OIDC publish within 48 hours of creating the trust configuration. If it expires, recreate it. The workflow sets the package repository URL from the GitHub repository for provenance.
 
