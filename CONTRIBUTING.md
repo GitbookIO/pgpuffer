@@ -54,20 +54,15 @@ The generation script runs `drizzle-kit generate`. Commit the SQL in `src/db/mig
 
 ## Publishing a release
 
-The [release workflow](.github/workflows/release.yml) starts when a maintainer publishes a GitHub Release. It runs CI against the tagged commit and checks that the tag matches `v` plus the version in `package.json`, such as `v0.1.0`. After both checks pass, the npm and Docker Hub jobs run independently. Ordinary pushes and pull requests only run CI.
+The [release workflow](.github/workflows/release.yml) starts when a maintainer publishes a GitHub Release. It runs CI against the tagged commit and checks that the tag matches `v` plus the version in `package.json`, such as `v0.1.0`. After both checks pass, it publishes the package to npm. Stable releases use `latest` and prereleases use `next`. Ordinary pushes and pull requests only run CI.
 
-Configure these values in the repository's GitHub Actions settings before the first release.
+Only the npm publishing job has `id-token: write`. It authenticates through GitHub Actions OIDC without a stored npm token.
 
-| Name                  | Type     | Purpose                                                                                      |
-| --------------------- | -------- | -------------------------------------------------------------------------------------------- |
-| `NPM_TOKEN`           | Secret   | Granular npm token authorized to publish `pgpuffer` from CI. Use this for the first release. |
-| `DOCKERHUB_USERNAME`  | Variable | Docker Hub login and default image namespace                                                 |
-| `DOCKERHUB_NAMESPACE` | Variable | Optional organization or namespace that owns the `pgpuffer` image                            |
-| `DOCKERHUB_TOKEN`     | Secret   | Docker Hub access token with write access to the image repository                            |
+### Configure npm trusted publishing
 
-After the first release, configure [npm trusted publishing](https://docs.npmjs.com/trusted-publishers/) for the GitHub owner and repository. Use `release.yml` as the calling workflow filename and allow `npm publish`. Remove `NPM_TOKEN` once trusted publishing is in place. The workflow derives the npm repository URL from the GitHub repository.
-
-The [npm job](.github/workflows/publish-npm.yml) publishes the public Bun package. The [Docker job](.github/workflows/publish-docker.yml) pushes `<namespace>/pgpuffer` for Linux amd64 and arm64 with a version tag such as `0.1.0`. Both registries use `latest` for stable releases and `next` for GitHub prereleases or versions containing a prerelease suffix. If one publish fails, rerun only the failed jobs.
+1. The `pgpuffer` package must exist before you can configure a trusted publisher. For a new name, a maintainer can [stage the package](https://docs.npmjs.com/staged-publishing/) once from a signed-in local npm CLI (11.15.0 or later) with `npm stage publish --access public`. **This creates a public `0.0.0-stage` placeholder.** Reject the staged submission so the release workflow can publish `0.1.0`.
+2. In the npm package settings, add [GitHub Actions as a trusted publisher](https://docs.npmjs.com/trusted-publishers/). Enter the owner and repository, use `release.yml` as the workflow filename and leave the environment blank. Allow `npm publish`. npm checks the calling [release workflow](.github/workflows/release.yml), even though the publish step lives in [publish-npm.yml](.github/workflows/publish-npm.yml).
+3. Complete the first successful OIDC publish within 48 hours of creating the trust configuration. If it expires, recreate it. The workflow sets the package repository URL from the GitHub repository for provenance.
 
 ## Where to start
 

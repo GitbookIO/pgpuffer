@@ -15,7 +15,6 @@ jobs:
   metadata:
     runs-on: ubuntu-latest
     outputs:
-      version: ${{ steps.package.outputs.version }}
       channel: ${{ steps.package.outputs.channel }}
     steps:
       - uses: actions/checkout@v6
@@ -36,7 +35,6 @@ jobs:
           if [[ "$PRERELEASE" == true || "$version" == *-* ]]; then
             channel=next
           fi
-          echo "version=$version" >> "$GITHUB_OUTPUT"
           echo "channel=$channel" >> "$GITHUB_OUTPUT"
 
   npm:
@@ -47,14 +45,3 @@ jobs:
       id-token: write
     with:
       channel: ${{ needs.metadata.outputs.channel }}
-    secrets:
-      NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
-
-  docker:
-    needs: [verify, metadata]
-    uses: ./.github/workflows/publish-docker.yml
-    with:
-      version: ${{ needs.metadata.outputs.version }}
-      channel: ${{ needs.metadata.outputs.channel }}
-    secrets:
-      DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}

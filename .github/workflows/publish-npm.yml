@@ -5,9 +5,6 @@ on:
       channel:
         required: true
         type: string
-    secrets:
-      NPM_TOKEN:
-        required: false
 
 permissions:
   contents: read
@@ -27,9 +24,7 @@ jobs:
           package-manager-cache: false
       - name: Set the repository URL for npm provenance
         run: npm pkg set repository.type=git "repository.url=git+https://github.com/${GITHUB_REPOSITORY}.git"
-      - name: Publish the Bun package
+      - name: Publish with npm trusted publishing
         env:
-          # Use a token for the first publish, then configure npm trusted publishing.
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
           CHANNEL: ${{ inputs.channel }}
         run: npm publish --access public --tag "$CHANNEL"
