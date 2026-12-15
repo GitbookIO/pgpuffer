@@ -63,6 +63,8 @@ PostgreSQL stores each vector in a native `vector` column in `pgpuffer.vectors`.
 
 Missing attributes compare as null and sort first in ascending order. Ties use ascending ID. Export documents with `rank_by: ["id","asc"]`, `include_attributes: true` and a subsequent `["id","Gt",lastId]` filter. Branch first when the export must see a stable snapshot across pages.
 
+For [highlighting](https://turbopuffer.com/docs/fts#highlighting), add `["Highlight", "content", { "include_offsets": "utf-16" }]` to `compute_attributes` under the desired response key. Each fragment contains `text` and, when offsets are requested, absolute half-open `fragment_range` and `match_ranges`. Repeated matches get separate ranges. For overlapping fuzzy matches, pgpuffer prefers fewer edits, then the length closest to the query. Array values are joined with newlines before splitting and measuring offsets.
+
 ## Query execution
 
 PostgreSQL computes all dense vector distances with pgvector, including `ANN`, `kNN`, computed `VectorDist` attributes and recall queries. For vector ranking, PostgreSQL also applies per-group limits before the final page cutoff. Complex text, glob or fuzzy predicates may require Bun to select eligible IDs first. Use `explainQuery` to see the execution path for a particular request.

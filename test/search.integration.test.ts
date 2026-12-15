@@ -152,6 +152,45 @@ integration("Search", ({ namespace }) => {
     ]);
   });
 
+  test("custom highlights combine BM25 and repeated fuzzy matches", async () => {
+    const ns = namespace();
+    const content = "Pufferfish swim near a dolphin and a dolphin.";
+    await ns.write({
+      schema: { content: { type: "string", full_text_search: true, fuzzy: true } },
+      upsert_rows: [
+        { id: 1, content },
+        { id: 2, content: null },
+      ],
+    });
+    const rank_fragments_by = [
+      "Sum",
+      [
+        ["$fragment", "BM25", "pufferfish"],
+        [
+          "$fragment",
+          "Fuzzy",
+          "dolpin",
+          { max_edit_distance: [{ min_query_chars: 6, distance: 1 }] },
+        ],
+      ],
+    ];
+    const { rows } = await ns.query({
+      rank_by: ["id", "asc"],
+      compute_attributes: {
+        passages: ["Highlight", "content", { rank_fragments_by, include_offsets: "utf-8" }],
+      },
+    });
+    const match_ranges = [
+      [0, 10],
+      [23, 30],
+      [37, 44],
+    ];
+    expect(rows).toEqual([
+      { id: 1, passages: [{ text: content, fragment_range: [0, 45], match_ranges }] },
+      { id: 2, passages: [] },
+    ]);
+  });
+
   test("exact cosine distances, zero vectors and little-endian float32 responses", async () => {
     const ns = await catalog();
     const { results } = await ns.multiQuery({
