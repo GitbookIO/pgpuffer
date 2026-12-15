@@ -48,7 +48,9 @@ jobs:
           version=$(node -p 'require("./package.json").version')
           if [[ "$GITHUB_EVENT_NAME" == push ]]; then
             channel=main
-            version="${version%%+*}-$GITHUB_SHA"
+            short_sha=${GITHUB_SHA:0:8}
+            commit_date=$(TZ=UTC git log -1 --format=%cd --date=format-local:%Y%m%d "$GITHUB_SHA")
+            version="${version%%+*}-canary-$short_sha-$commit_date"
             # A rerun of an already published commit is a no-op.
             status=$(curl -sS -o /dev/null -w '%{http_code}' "https://registry.npmjs.org/pgpuffer/$version")
             case "$status" in
