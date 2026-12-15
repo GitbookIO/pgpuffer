@@ -56,13 +56,13 @@ The generation script runs `drizzle-kit generate`. Commit the SQL in `src/db/mig
 
 The [release workflow](.github/workflows/release.yml) runs CI on the tip of each push to `main` and on published GitHub Releases. Pull requests and pushes to other branches only run CI.
 
-| Trigger                                                           | npm version                                                      | npm tag  |
-| ----------------------------------------------------------------- | ---------------------------------------------------------------- | -------- |
-| Push to `main`                                                    | Package version plus the short commit SHA, e.g. `0.1.0-5f54c23d` | `main`   |
-| Published GitHub Release                                          | Version in `package.json`                                        | `latest` |
-| Published GitHub prerelease or a version with a prerelease suffix | Version in `package.json`                                        | `next`   |
+| Trigger                                                           | npm version                              | npm tag  |
+| ----------------------------------------------------------------- | ---------------------------------------- | -------- |
+| Push to `main`                                                    | `<version>-canary-<shortsha>-<YYYYMMDD>` | `main`   |
+| Published GitHub Release                                          | Version in `package.json`                | `latest` |
+| Published GitHub prerelease or a version with a prerelease suffix | Version in `package.json`                | `next`   |
 
-Use `bun add pgpuffer@main` to try the latest build from `main`. To reproduce a particular build, install its exact version, for example `bun add pgpuffer@0.1.0-5f54c23d`. The suffix uses the first eight characters of the commit SHA. If all eight are digits and the first is zero, the workflow adds a `g` prefix to keep the version valid under SemVer.
+Use `bun add pgpuffer@main` to try the latest canary. To pin a specific build, install its exact version, for example `bun add pgpuffer@0.1.0-canary-5f54c23d-20261213`. The suffix uses the first eight characters of the commit SHA and the commit date in UTC, so reruns produce the same version.
 
 A push with multiple commits produces one prerelease for its tip. If `main` advances during CI, the older run skips publishing. Reruns skip versions already on npm. The workflow changes the version only in its publishing checkout and creates no Git tag or GitHub Release for these builds.
 
