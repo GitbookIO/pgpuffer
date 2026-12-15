@@ -48,7 +48,12 @@ jobs:
           version=$(node -p 'require("./package.json").version')
           if [[ "$GITHUB_EVENT_NAME" == push ]]; then
             channel=main
-            version="${version%%+*}-$GITHUB_SHA"
+            short_sha=${GITHUB_SHA:0:8}
+            # SemVer rejects numeric prerelease identifiers with leading zeros.
+            if [[ "$short_sha" =~ ^0[0-9]+$ ]]; then
+              short_sha="g$short_sha"
+            fi
+            version="${version%%+*}-$short_sha"
             # A rerun of an already published commit is a no-op.
             status=$(curl -sS -o /dev/null -w '%{http_code}' "https://registry.npmjs.org/pgpuffer/$version")
             case "$status" in
