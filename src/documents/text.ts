@@ -186,18 +186,16 @@ export function compileFuzzy(query: unknown, options: unknown) {
       threshold = min_query_chars;
     }
   }
+  if (allowed < 0) return { test: () => false, spans: () => [] };
+
   // At least one of d+1 nonoverlapping pieces must survive d edits intact.
   // Most rows can skip the dynamic program with a few substring checks.
-  if (allowed < 0) return () => undefined;
   const parts = Array.from({ length: allowed + 1 }, (_, i) => {
     const step = chars.length / (allowed + 1);
     return chars.slice(Math.floor(i * step), Math.floor((i + 1) * step)).join("");
   });
-  return (value: string) => {
-    const text = normalize(value);
-    const index = text.indexOf(pattern);
-    if (index >= 0) return { start: index, end: index + pattern.length };
-    if (!allowed || !parts.some((part) => text.includes(part))) return;
+  function* candidates(text: string) {
+    if (!parts.some((part) => text.includes(part))) return;
     const costs = Array.from({ length: chars.length + 1 }, (_, i) => i);
     const starts = new Uint32Array(costs.length);
     let end = 0;
@@ -216,7 +214,47 @@ export function compileFuzzy(query: unknown, options: unknown) {
         costs[i] = cost;
         starts[i] = nextStart;
       }
-      if (costs[chars.length] <= allowed) return { start: starts[chars.length], end };
+      const distance = costs[chars.length];
+      if (distance <= allowed) yield { start: starts[chars.length], end, distance };
     }
-  };
+  }
+
+  function test(value: string) {
+    const text = normalize(value);
+    return text.includes(pattern) || (allowed > 0 && !candidates(text).next().done);
+  }
+
+  function spans(value: string) {
+    const matches: { start: number; end: number }[] = [];
+    const text = normalize(value);
+    if (!allowed) {
+      let start = text.indexOf(pattern);
+      while (start >= 0) {
+        const end = start + pattern.length;
+        matches.push({ start, end });
+        start = text.indexOf(pattern, end);
+      }
+      return matches;
+    }
+
+    // Several nearby endpoints can describe one occurrence. Prefer fewer edits,
+    // then a length closer to the query so a final substitution isn't clipped.
+    let bestDistance = Infinity;
+    let bestLengthDiff = Infinity;
+    for (const { start, end, distance } of candidates(text)) {
+      const last = matches.at(-1);
+      const lengthDiff = Math.abs(end - start - pattern.length);
+      if (last && start < last.end) {
+        if (distance > bestDistance) continue;
+        if (distance === bestDistance && lengthDiff >= bestLengthDiff) continue;
+        matches.pop();
+      }
+      matches.push({ start, end });
+      bestDistance = distance;
+      bestLengthDiff = lengthDiff;
+    }
+    return matches;
+  }
+
+  return { test, spans };
 }

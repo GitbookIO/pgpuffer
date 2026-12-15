@@ -233,6 +233,25 @@ describe("text search and computed attributes", () => {
       }),
     ).toEqual([{ id: 10, $dist: 3, words: [{ text: "salmon" }] }]);
   });
+
+  test("whole-text highlights include fuzzy matches before and after an exact match", () => {
+    const title = "🐟 salmom salmon salmom";
+    const options = { max_edit_distance: [{ min_query_chars: 6, distance: 1 }] };
+    const result = query([{ id: 1, title }], schema, {
+      rank_by: ["title", "Fuzzy", "salmon", options],
+      compute_attributes: {
+        hits: ["Highlight", "title", { fragment_by: "none", include_offsets: "utf-16" }],
+      },
+    });
+    const match_ranges = [
+      [3, 9],
+      [10, 16],
+      [17, 23],
+    ];
+    expect(result.rows).toEqual([
+      { id: 1, $dist: 1, hits: [{ text: title, fragment_range: [0, 23], match_ranges }] },
+    ]);
+  });
 });
 
 describe("aggregations", () => {

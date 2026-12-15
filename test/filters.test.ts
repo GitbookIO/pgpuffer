@@ -184,6 +184,11 @@ describe("text matching", () => {
     expect(matches(["title", "Fuzzy", "sumer", options])).toBe(false);
     expect(matches(["title", "Fuzzy", "gardns", options])).toBe(true);
     expect(matches(["title", "Fuzzy", "SUMXER GARZENS", options])).toBe(true);
-    expect(compileFuzzy("pencil", options)("a pensil!")).toEqual({ start: 2, end: 8 });
+    expect(compileFuzzy("pencil", options).spans("a pensil!")).toEqual([{ start: 2, end: 8 }]);
+    expect(compileFuzzy("su", options).spans("summer")).toEqual([]);
+    expect(compileFuzzy("cod", options).spans("codcod")).toEqual([
+      { start: 0, end: 3 },
+      { start: 3, end: 6 },
+    ]);
   });
 });

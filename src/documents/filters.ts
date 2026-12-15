@@ -175,8 +175,8 @@ export function compileFilter(
       test = glob(rhs, op === "IGlob");
     } else if (op === "Fuzzy") {
       if (!field?.fuzzy) bad(`Fuzzy is disabled on '${name}'`);
-      const find = compileFuzzy(rhs, options);
-      test = (actual) => strings(actual).some((s) => find(s) !== undefined);
+      const fuzzy = compileFuzzy(rhs, options);
+      test = (actual) => strings(actual).some(fuzzy.test);
     } else {
       if (!inequalities.has(op) && !["Eq", "In", "Contains", "ContainsAny"].includes(op)) {
         bad(`Unsupported filter operator '${operator}'`);

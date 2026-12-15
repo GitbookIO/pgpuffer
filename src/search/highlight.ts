@@ -89,11 +89,7 @@ export function highlight(schema: Schema, expr: unknown[], rankBy: unknown) {
         tokenSpans(text, field).filter(({ token }) => tokens.some((_, i) => matches(token, i))),
       );
     } else if (arg === "Fuzzy") {
-      const fuzzy = compileFuzzy(query, options);
-      matchers.push((text) => {
-        const match = fuzzy(text);
-        return match ? [match] : [];
-      });
+      matchers.push(compileFuzzy(query, options).spans);
     } else {
       return 0;
     }
